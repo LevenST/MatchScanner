@@ -1,0 +1,1 @@
+Using the AAA approach and MOQ, complete the unit test "Test_CrawlFromSiteDataAsync_ExpectedPass(ILogger logger)" that runs MatchCrawler.CrawlFromSiteDataAsync(string, bool) and gets a passing result while verifying expected calls. The test should be extremely atomic, running only the specified test and mocking up all other dependencies and calls.

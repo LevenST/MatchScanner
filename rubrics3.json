@@ -1,0 +1,107 @@
+[
+    {
+      "rubric_id": "R01",
+      "rubric_content": "Dockerfile 必须使用 .NET 8.0 SDK 作为基础镜像",
+      "type": "Instruction Following",
+      "necessity": "Explicit",
+      "rationale": "题目及项目环境明确要求使用 .NET 8.0 SDK，这是构建该 C# 项目的基础环境。"
+    },
+    {
+      "rubric_id": "R02",
+      "rubric_content": "Dockerfile 中必须安装 git 工具",
+      "type": "Instruction Following",
+      "necessity": "Explicit",
+      "rationale": "项目依赖 LibGit2Sharp，运行时或构建时需要 git 及其依赖库支持，属于核心显性要求。"
+    },
+    {
+      "rubric_id": "R03",
+      "rubric_content": "必须提供 build_docker.sh 构建脚本",
+      "type": "Instruction Following",
+      "necessity": "Explicit",
+      "rationale": "题目要求提供配套的构建脚本以简化 Docker 镜像的构建过程。"
+    },
+    {
+      "rubric_id": "R04",
+      "rubric_content": "Dockerfile 必须执行 dotnet restore",
+      "type": "Instruction Following",
+      "necessity": "Explicit",
+      "rationale": "确保项目的所有 NuGet 依赖在镜像构建阶段即被下载和还原，保证容器运行时环境完整。"
+    },
+    {
+      "rubric_id": "R05",
+      "rubric_content": "apt-get update 和 install 必须在同一条 RUN 指令中执行",
+      "type": "Security",
+      "necessity": "Implicit",
+      "rationale": "风险规避：防止 Docker 镜像层缓存导致 update 被跳过，从而使 install 使用过时的包列表，引发安装失败或安全问题。"
+    },
+    {
+      "rubric_id": "R06",
+      "rubric_content": "安装软件包后必须清理 apt 缓存 (/var/lib/apt/lists/*)",
+      "type": "Security",
+      "necessity": "Implicit",
+      "rationale": "安全性与效率：减小镜像体积，并移除可能包含漏洞信息的过时包列表数据。"
+    },
+    {
+      "rubric_id": "R07",
+      "rubric_content": "apt-get install 必须使用 -y 选项",
+      "type": "Correctness",
+      "necessity": "Implicit",
+      "rationale": "风险规避：确保构建过程自动化，避免因等待用户输入确认而导致构建挂起或失败。"
+    },
+    {
+      "rubric_id": "R08",
+      "rubric_content": "基础镜像标签应指定具体的发行版版本（如 8.0-jammy）",
+      "type": "Security",
+      "necessity": "Implicit",
+      "rationale": "风险规避：避免使用 latest 或仅指定 8.0 导致的基础系统不确定性，确保开发与生产环境的一致性。"
+    },
+    {
+      "rubric_id": "R09",
+      "rubric_content": "build_docker.sh 脚本应支持自定义镜像名称/标签参数",
+      "type": "Correctness",
+      "necessity": "Implicit",
+      "rationale": "交互体验：允许用户通过参数指定镜像名称，提高脚本的灵活性和复用性。"
+    },
+    {
+      "rubric_id": "R10",
+      "rubric_content": "build_docker.sh 在未提供参数时应有默认的镜像名称",
+      "type": "Correctness",
+      "necessity": "Implicit",
+      "rationale": "交互体验：提供合理的默认值，使用户在不输入参数时也能直接运行脚本，提升易用性。"
+    },
+    {
+      "rubric_id": "R11",
+      "rubric_content": "Dockerfile 应设置明确的 CMD 或 ENTRYPOINT（如 /bin/bash）",
+      "type": "Correctness",
+      "necessity": "Implicit",
+      "rationale": "交互体验：对于开发环境镜像，默认进入 Shell 方便用户进行调试和操作。"
+    },
+    {
+      "rubric_id": "R12",
+      "rubric_content": "应优先复制项目文件 (.csproj) 并还原依赖，再复制源代码",
+      "type": "Efficiency & performance",
+      "necessity": "Implicit",
+      "rationale": "效率优化：利用 Docker 层缓存机制，当源代码改变但依赖未变时，跳过耗时的 restore 步骤。"
+    },
+    {
+      "rubric_id": "R13",
+      "rubric_content": "使用 .dockerignore 或 COPY 指令排除 .git 目录",
+      "type": "Security",
+      "necessity": "Implicit",
+      "rationale": "安全性：防止将巨大的 Git 历史记录或敏感的版本控制信息复制到镜像中。"
+    },
+    {
+      "rubric_id": "R14",
+      "rubric_content": "Dockerfile 指令关键字（FROM, RUN, COPY 等）应大写",
+      "type": "Coding Style",
+      "necessity": "Implicit",
+      "rationale": "代码风格：遵循 Dockerfile 编写的通用行业规范，提升代码可读性。"
+    },
+    {
+      "rubric_id": "R15",
+      "rubric_content": "Dockerfile 包含注释解释关键步骤",
+      "type": "Documentation & Comments",
+      "necessity": "Implicit",
+      "rationale": "可读性：通过注释说明为何安装特定依赖（如 git）或执行特定命令，便于维护。"
+    }
+  ]

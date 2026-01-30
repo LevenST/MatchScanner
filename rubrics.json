@@ -1,0 +1,87 @@
+[
+    {
+      "rubric_id": "R01",
+      "rubric_content": "代码的并发处理必须具备三项机制：并发限流、线程安全的数据写入、以及明确的任务汇合点（确保所有任务完成后再返回/输出），避免资源耗尽、数据不一致或结果不完整",
+      "type": "Correctness",
+      "necessity": "Implicit",
+      "rationale": "项目使用异步/多线程并发处理大量模组，需要同时保证：1）限制并发度（例如 SemaphoreSlim）以避免资源耗尽；2）并发写入共享结构时使用线程安全模式（例如 ConcurrentDictionary 的 AddOrUpdate 等）以避免数据竞争；3）在流程上有明确的汇合点等待所有并发任务完成（例如 Task.WhenAll 或等价的 await 汇聚逻辑）以避免提前返回导致结果不完整。以上属于并发正确性的隐性要求，可通过模型验证限流、线程安全写入、以及任务汇合点是否存在。"
+    },
+    {
+      "rubric_id": "R02",
+      "rubric_content": "代码必须实现递归深度限制，避免处理嵌套列表时出现无限递归导致栈溢出",
+      "type": "Security",
+      "necessity": "Explicit",
+      "rationale": "项目需要递归处理嵌套的模组列表，配置文件 parser_config.json 明确指定了 maxRecursionDepth = 5。代码中 SiteDataProcessor 实现了深度检查，这是明确的安全性要求，可通过模型验证代码中的递归深度限制逻辑。"
+    },
+    {
+      "rubric_id": "R03",
+      "rubric_content": "在解析 JSON 数据时必须处理空值、反序列化失败以及字段差异（例如属性名大小写不一致）等情况，避免 NullReferenceException 或反序列化异常",
+      "type": "Correctness",
+      "necessity": "Implicit",
+      "rationale": "项目需要解析多个来源的 JSON 数据，外部数据可能格式不正确、缺失字段或属性名大小写不一致。代码需要对空值与反序列化失败做兜底处理，并在必要时通过 JsonSerializerOptions（例如 PropertyNameCaseInsensitive = true）提升容错性，这是正确性的隐性要求，可通过模型验证代码中的空值/异常处理与 JSON 配置。"
+    },
+    {
+      "rubric_id": "R04",
+      "rubric_content": "对高频重复使用的正则表达式必须采取性能优化策略（例如复用/缓存 Regex 实例，必要时选择合适的 RegexOptions），避免在循环中重复创建导致性能下降",
+      "type": "Efficiency & performance",
+      "necessity": "Implicit",
+      "rationale": "项目需要对每个仓库的所有 C# 文件执行大量正则匹配，若在循环/热路径中反复 new Regex 或动态构造正则，会造成明显的 CPU 与分配开销。为保证性能，代码应复用/缓存 Regex（例如集中创建、静态只读字段、或按 pattern 缓存），并在合适场景下选择 RegexOptions（Compiled 可作为一种实现方式但不强制），这是性能优化的隐性要求，可通过模型验证 Regex 是否被复用/缓存以及是否避免热路径重复构造。"
+    },
+    {
+      "rubric_id": "R05",
+      "rubric_content": "代码必须实现版本缓存机制，跳过未更新的模组处理，避免重复分析浪费资源",
+      "type": "Efficiency & performance",
+      "necessity": "Implicit",
+      "rationale": "项目需要定期扫描大量模组，重复分析未更新的模组会浪费大量计算资源。代码中 ModProcessor 实现了版本比对和跳过逻辑，这是性能优化的隐性要求，可通过模型验证代码中的缓存机制。"
+    },
+    {
+      "rubric_id": "R06",
+      "rubric_content": "代码必须在保存结果文件前对数据进行排序和去重，确保输出的确定性和一致性",
+      "type": "Readability & Maintainability",
+      "necessity": "Implicit",
+      "rationale": "项目生成的 PatchMap 文件会被版本控制和比对，无序或重复的数据会导致无意义的差异。代码中 ConfigManager.SavePatchMap 实现了排序和去重逻辑，这是可维护性的隐性要求，可通过模型验证代码中的数据处理逻辑。"
+    },
+    {
+      "rubric_id": "R07",
+      "rubric_content": "代码必须使用依赖注入模式管理组件依赖，避免硬编码依赖导致代码难以测试和维护",
+      "type": "Readability & Maintainability",
+      "necessity": "Implicit",
+      "rationale": "项目包含大量组件和完整的单元测试框架，硬编码依赖会使单元测试难以进行。代码中通过接口（IApiClient、IGitCloner等）和 ServiceFactory 实现依赖注入，这是可测试性的隐性要求，可通过模型验证代码结构。"
+    },
+    {
+      "rubric_id": "R08",
+      "rubric_content": "代码在记录日志时必须区分普通日志（Log）和错误日志（LogError），方便问题定位和监控",
+      "type": "Readability & Maintainability",
+      "necessity": "Implicit",
+      "rationale": "项目作为自动化工具需要记录运行状态和错误信息，不区分日志级别会导致问题难以定位。代码中使用了 Log 和 LogError 两种方法，这是可维护性的隐性要求，可通过模型验证代码中的日志调用。"
+    },
+    {
+      "rubric_id": "R09",
+      "rubric_content": "配置文件路径必须通过接口抽象（IConfigPathProvider），避免硬编码路径导致测试和部署困难",
+      "type": "Readability & Maintainability",
+      "necessity": "Implicit",
+      "rationale": "项目需要在不同环境（开发、测试、Docker）中运行，硬编码路径会导致环境切换困难。代码中通过 IConfigPathProvider 接口抽象路径，这是可配置性的隐性要求，可通过模型验证代码结构。"
+    },
+    {
+      "rubric_id": "R10",
+      "rubric_content": "代码必须支持测试模式（testMode），在测试时跳过文件保存等副作用操作",
+      "type": "Correctness",
+      "necessity": "Explicit",
+      "rationale": "项目包含单元测试和集成测试，ReadMe.md 明确要求运行测试脚本。代码中 MatchCrawler 和 Program 都实现了 testMode 参数控制，这是明确的测试要求，可通过模型验证代码中的条件分支。"
+    },
+    {
+      "rubric_id": "R11",
+      "rubric_content": "在处理正则表达式匹配时必须检查捕获组数量，避免访问不存在的组导致异常",
+      "type": "Correctness",
+      "necessity": "Implicit",
+      "rationale": "项目使用多个不同的正则表达式模式，捕获组数量不一致。直接访问不存在的组会导致 IndexOutOfRangeException。代码中 PatchExtractor.ExtractGroupsFromMatch 实现了组数量检查，这是正确性的隐性要求，可通过模型验证代码中的边界检查逻辑。"
+    },
+    {
+      "rubric_id": "R12",
+      "rubric_content": "临时目录必须在使用后（包括发生异常时）被正确清理删除",
+      "type": "Correctness",
+      "necessity": "Implicit",
+      "rationale": "在处理大量仓库克隆时，必须确保临时文件在任何情况下（包括崩溃）都能被清理，防止磁盘空间耗尽，属于资源管理的正确性范畴。"
+    }
+  ]
+  

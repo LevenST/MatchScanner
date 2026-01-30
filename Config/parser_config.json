@@ -1,0 +1,13 @@
+{
+  "parsers": {
+    "siteData": {
+      "lists": ["lists"],
+      "oldlists": ["oldlists"]
+    },
+    "modList": {
+      "mods": ["mods", "modsWithADifferentKeyName"],
+      "nestedLists": ["nestedLists"]
+    }
+  },
+  "maxRecursionDepth": 5
+}

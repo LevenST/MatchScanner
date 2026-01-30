@@ -1,0 +1,129 @@
+[
+    {
+      "rubric_id": "MS-R01",
+      "rubric_content": "代码变更中，所有外部输入的站点/仓库地址在使用前必须通过 `Uri.TryCreate` 解析并显式限制为 `http`/`https` 协议（拒绝 `file:`/`ftp:` 等）。",
+      "type": "Security",
+      "necessity": "Implicit",
+      "rationale": "该工具会从指定 URL 获取数据并处理外部资源；限制协议可降低 SSRF/本地文件访问等风险。可通过静态检查是否存在 `Uri.TryCreate` 与协议白名单分支来二元判定。"
+    },
+    {
+      "rubric_id": "MS-R02",
+      "rubric_content": "发起网络请求时必须设置明确的超时（例如 `HttpClient.Timeout` 或 `CancellationTokenSource` 超时），不得使用无限等待的默认行为。",
+      "type": "Risk",
+      "necessity": "Implicit",
+      "rationale": "扫描工具面向不稳定网络与第三方站点，无超时会导致任务卡死与资源耗尽。可通过静态查看是否在请求路径上设置超时/取消来验证。"
+    },
+    {
+      "rubric_id": "MS-R03",
+      "rubric_content": "对外部 URL 的拉取必须具备最小化 SSRF 防护：显式拒绝 `localhost`/回环地址（`127.0.0.1`、`::1`）与私网网段（如 `10.0.0.0/8`、`172.16.0.0/12`、`192.168.0.0/16`）。",
+      "type": "Security",
+      "necessity": "Implicit",
+      "rationale": "该工具会访问外部地址；若允许内网/本机目标，可能被利用探测内部服务。是否存在这些拒绝规则/网段判断可静态/模型判定。"
+    },
+    {
+      "rubric_id": "MS-R04",
+      "rubric_content": "解析站点 JSON 时必须进行结构与类型校验：在使用任何字段（如仓库 URL、模组列表）前检查 `null`/类型不匹配，并在失败时返回可定位的错误信息，而不是抛出未处理异常。",
+      "type": "Correctness",
+      "necessity": "Implicit",
+      "rationale": "外部 JSON 结构不可控，健壮的校验与错误处理是核心正确性/稳定性要求。可通过代码中是否有显式校验与受控异常处理分支来验证。"
+    },
+    {
+      "rubric_id": "MS-R05",
+      "rubric_content": "对于“嵌套列表递归解析”必须设置最大递归深度或改为显式栈/队列遍历，以避免恶意/异常数据导致栈溢出或极端耗时。",
+      "type": "Risk",
+      "necessity": "Implicit",
+      "rationale": "仓库介绍明确支持嵌套列表递归；缺少深度限制属于典型 DoS 风险。可通过是否存在 `maxDepth` 参数/迭代遍历实现来二元判定。"
+    },
+    {
+      "rubric_id": "MS-R06",
+      "rubric_content": "克隆或写入仓库到本地时，必须对目标目录名做净化并确保最终路径位于预期工作目录下（防止 `../` 等路径穿越）。",
+      "type": "Security",
+      "necessity": "Implicit",
+      "rationale": "工具会把外部仓库落盘；若路径拼接不安全可能覆盖任意文件。可通过是否使用 `Path.GetFullPath` 校验前缀、以及对目录名做白名单/替换规则来验证。"
+    },
+    {
+      "rubric_id": "MS-R07",
+      "rubric_content": "代码不得新增通过 `System.Diagnostics.Process`/`Process.Start` 等方式执行系统命令来完成 git clone/扫描等操作（应保持使用受控库如 LibGit2Sharp 或纯托管实现）。",
+      "type": "Security",
+      "necessity": "Implicit",
+      "rationale": "引入 shell 执行会扩大命令注入与权限边界风险，也破坏可移植性。可静态检查是否引入/调用 `Process` 相关 API 来判定。"
+    },
+    {
+      "rubric_id": "MS-R08",
+      "rubric_content": "并行处理必须有明确的最大并发限制（例如 `SemaphoreSlim`/`ParallelOptions.MaxDegreeOfParallelism`），不得对外部站点/仓库做无界并发请求或克隆。",
+      "type": "Risk",
+      "necessity": "Implicit",
+      "rationale": "仓库介绍提到并行处理；无界并发会导致资源耗尽、触发封禁或影响宿主稳定性。可通过是否存在并发上限配置与实际使用点来静态验证。"
+    },
+    {
+      "rubric_id": "MS-R09",
+      "rubric_content": "每个模组/仓库的失败必须被隔离：单个仓库克隆/扫描失败时，整体扫描流程仍继续，并在最终输出中汇总失败原因与计数。",
+      "type": "Readability & Maintainability",
+      "necessity": "Implicit",
+      "rationale": "大规模生态扫描中局部失败是常态；需要可运维的失败隔离与汇总。可通过代码中是否对单项任务捕获异常并聚合结果来判断。"
+    },
+    {
+      "rubric_id": "MS-R10",
+      "rubric_content": "日志/输出中不得打印任何可能包含凭证的敏感信息（例如带 token 的 URL、HTTP 头、环境变量内容、完整的本地绝对路径），如需输出必须做脱敏处理。",
+      "type": "Security",
+      "necessity": "Implicit",
+      "rationale": "扫描工具常运行在 CI/共享环境，日志泄露是高概率风险。可通过静态检查是否直接输出 URL/headers/敏感变量，或是否存在脱敏函数来判定。"
+    },
+    {
+      "rubric_id": "MS-R11",
+      "rubric_content": "不得在仓库中新增或提交任何硬编码密钥/Token/账号密码（例如包含 `apikey`/`token`/`secret`/`password` 的字面量或示例真实值）。",
+      "type": "Security",
+      "necessity": "Implicit",
+      "rationale": "这是通用安全红线；可通过静态扫描新增/修改代码与配置中是否出现疑似密钥字面量进行二元判定。"
+    },
+    {
+      "rubric_id": "MS-R12",
+      "rubric_content": "正则扫描 C# 源码时必须避免灾难性回溯风险：不得引入可能导致指数级回溯的正则（例如不受限的回溯结构），并应优先使用编译正则或设定匹配超时（.NET `Regex` 超时）。",
+      "type": "Efficiency & performance",
+      "necessity": "Implicit",
+      "rationale": "工具核心是正则扫描大量源码；不安全正则会导致 CPU DoS。可通过检查 `Regex` 构造是否包含超时参数/是否使用 `RegexOptions.Compiled` 等来验证。"
+    },
+    {
+      "rubric_id": "MS-R13",
+      "rubric_content": "缓存机制必须以可解释且稳定的键为依据（例如仓库 commit hash 或 tag/版本号），不得仅依赖本地时间戳等不可靠信号来跳过扫描。",
+      "type": "Correctness",
+      "necessity": "Implicit",
+      "rationale": "仓库介绍强调版本缓存避免重复处理；若缓存判断不稳定会漏扫或重复扫。可通过静态检查缓存键来源与比较逻辑来判定。"
+    },
+    {
+      "rubric_id": "MS-R14",
+      "rubric_content": "对外提供的 CLI/运行输出必须包含清晰的进度或摘要信息（至少包含：总模组数、成功数、失败数、总耗时），且错误信息要指向具体模组/仓库。",
+      "type": "Readability & Maintainability",
+      "necessity": "Implicit",
+      "rationale": "该工具用于批量分析；可观测性与可定位性属于交互体验/运维体验关键点。可通过静态检查输出字段/日志模板是否包含这些要素来验证。"
+    },
+    {
+      "rubric_id": "MS-R15",
+      "rubric_content": "新增/修改的公共入口（例如命令行参数、配置项、环境变量）必须有默认值与边界校验，并在无效输入时输出用法提示而不是直接崩溃。",
+      "type": "Instruction Following",
+      "necessity": "Implicit",
+      "rationale": "工具面向用户操作；输入校验与用法提示属于基础交互体验与风险规避。可通过检查参数解析与校验分支、以及 help/usage 输出存在性来二元判定。"
+    },
+    {
+      "rubric_id": "MS-R16",
+      "rubric_content": "任何涉及并发共享状态的数据结构（例如 PatchMap、缓存字典、统计计数）必须使用线程安全方式更新（如 `ConcurrentDictionary`、锁、原子操作），不得存在明显竞态写入。",
+      "type": "Correctness",
+      "necessity": "Implicit",
+      "rationale": "仓库介绍包含多线程并发分析；竞态会导致结果不一致或崩溃。可通过静态检查共享集合类型与写入路径是否受保护来验证。"
+    },
+    {
+      "rubric_id": "MS-R17",
+      "rubric_content": "必须保留或新增与核心行为相关的单元测试：至少覆盖一个“正常 JSON + 仓库扫描”路径和一个“异常输入/网络失败”路径，并且测试不依赖真实外网（应使用 mock/fake）。",
+      "type": "Correctness",
+      "necessity": "Implicit",
+      "rationale": "仓库介绍包含完整单元测试框架；对外网依赖会导致不稳定测试。可通过检查测试项目中是否新增对应测试用例与 mock 使用来判定。"
+    },
+    {
+      "rubric_id": "MS-R18",
+      "rubric_content": "若变更影响 Docker 运行方式（镜像构建、启动参数、挂载目录、网络访问），必须同步更新 `Dockerfile`/脚本或 `ReadMe.md` 中的使用说明，使其与实际参数一致。",
+      "type": "Documentation & Comments",
+      "necessity": "Implicit",
+      "rationale": "仓库介绍提供 Docker 容器化部署方案；文档不一致会直接损害用户使用体验。可通过静态对比代码/脚本参数与 README 文案是否同步更新来验证。"
+    }
+  ]
+  

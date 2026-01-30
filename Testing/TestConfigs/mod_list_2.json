@@ -1,0 +1,9 @@
+{
+  "modsWithADifferentKeyName": [
+    {
+      "name": "MatchScannerTestRepo2",
+      "modUrl": "https://github.com/monsieurmeh/MatchScannerTestRepo2",
+      "version": "1.0.0"
+    }
+  ]
+}

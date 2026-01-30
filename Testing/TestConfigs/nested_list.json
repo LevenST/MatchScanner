@@ -1,0 +1,9 @@
+{
+  "mods": [
+    {
+      "name": "MatchScannerTestRepo3",
+      "modUrl": "https://github.com/monsieurmeh/MatchScannerTestRepo3",
+      "version": "1.0.0"
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+bin/
+obj/
+.vs/
+*.user
+*.suo
+.git/
+.gitignore
+.dockerignore
+Dockerfile
+build_docker.sh
+run_docker.sh

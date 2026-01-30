@@ -1,0 +1,115 @@
+[
+    {
+      "rubric_id": "MSR-001",
+      "rubric_content": "代码变更不得新增任何疑似密钥/私钥的硬编码字面量（例如包含前缀 \"ghp_\"、\"AKIA\"，或包含 \"-----BEGIN PRIVATE KEY-----\" 的字符串）。",
+      "type": "Security",
+      "necessity": "Implicit",
+      "rationale": "该仓库涉及网络请求与 Git 克隆，硬编码凭据会造成严重泄露风险；该检查可通过静态扫描代码差异中的字符串字面量直接验证，满足模型可验证与二元判定。"
+    },
+    {
+      "rubric_id": "MSR-002",
+      "rubric_content": "所有新增/修改的外部 URL 输入在使用前必须通过 `Uri.TryCreate` 解析且显式限制为 `http`/`https` 协议，禁止直接拼接字符串当作 URL 使用。",
+      "type": "Security",
+      "necessity": "Implicit",
+      "rationale": "工具从指定 URL 获取站点数据，URL 可能来自不可信输入；限制协议并使用标准解析可降低 SSRF/协议滥用风险，可通过代码审查定位 URL 构造与校验逻辑进行静态验证。"
+    },
+    {
+      "rubric_id": "MSR-003",
+      "rubric_content": "所有新增/修改的 HTTP 请求必须具备确定的超时控制（例如设置 `HttpClient.Timeout`，或在 `SendAsync/GetAsync` 等调用中传入可取消的 `CancellationToken` 且上游有超时来源），不得出现无超时的网络请求。",
+      "type": "Security",
+      "necessity": "Implicit",
+      "rationale": "无超时的网络请求易导致资源耗尽与卡死（DoS 风险），尤其在并发扫描场景中影响面更大；可通过静态检查 HTTP 调用点及其参数/超时配置判定。"
+    },
+    {
+      "rubric_id": "MSR-004",
+      "rubric_content": "任何新增/修改的递归删除或清理逻辑（如 `Directory.Delete(..., true)`）必须在删除前显式校验目标路径位于受控临时目录之下（例如基于 `Path.GetTempPath()` 或 `TemporaryDirectory` 生成的根目录），否则不通过。",
+      "type": "Security",
+      "necessity": "Implicit",
+      "rationale": "仓库包含临时目录与 Git 克隆，误删非临时目录属于高风险破坏性行为；是否进行路径归属校验可在代码中直接静态判断。"
+    },
+    {
+      "rubric_id": "MSR-005",
+      "rubric_content": "任何新增/修改的本地路径拼接必须使用 `Path.Combine`/`Path.Join` 等 API，禁止通过字符串拼接（如 `basePath + \"/\" + name`）构造文件系统路径。",
+      "type": "Security",
+      "necessity": "Implicit",
+      "rationale": "字符串拼接路径易引入路径穿越、分隔符兼容问题及不可预期的目录定位；该规则可通过静态检查路径构造方式进行二元判定。"
+    },
+    {
+      "rubric_id": "MSR-006",
+      "rubric_content": "所有新增/修改的 `Regex` 使用必须配置超时（例如使用带 `TimeSpan` 的构造/匹配 API），不得引入无超时的 `new Regex(pattern)` 或 `Regex.Match(input, pattern)` 调用。",
+      "type": "Security",
+      "necessity": "Implicit",
+      "rationale": "该工具用正则扫描大量源文件，缺少超时会放大 ReDoS 风险并导致扫描卡死；是否设置超时可通过静态检查正则构造/调用签名验证。"
+    },
+    {
+      "rubric_id": "MSR-007",
+      "rubric_content": "并发处理必须有上限：任何新增/修改的并行扫描逻辑必须显式设置最大并发（例如 `ParallelOptions.MaxDegreeOfParallelism`、`SemaphoreSlim`，或从配置读取并应用），不得对全集合直接 `Task.WhenAll` 无限制并发。",
+      "type": "Security",
+      "necessity": "Implicit",
+      "rationale": "无界并发会导致 CPU/内存/网络句柄耗尽，构成稳定性与 DoS 风险；可通过静态检查并发入口是否具备并发上限配置来判定。"
+    },
+    {
+      "rubric_id": "MSR-008",
+      "rubric_content": "新增/修改的日志输出不得包含完整的本地绝对路径（例如 `C:\\...` 或 `/Users/...`）或潜在凭据字段（如包含 \"token\"/\"password\" 键的原始内容）；如需输出必须进行脱敏或只输出必要摘要。",
+      "type": "Security",
+      "necessity": "Implicit",
+      "rationale": "该工具会克隆仓库并处理站点数据，日志若泄露本地路径或凭据会引发隐私与安全问题；可通过静态检查日志拼接内容与输出字段判断。"
+    },
+    {
+      "rubric_id": "MSR-009",
+      "rubric_content": "任何新增/修改的 JSON 反序列化入口必须具备对不可信输入的防护：至少包含异常捕获并返回可控错误路径（不得让异常向上传播导致进程崩溃）。",
+      "type": "Security",
+      "necessity": "Implicit",
+      "rationale": "仓库从 URL 获取并解析 JSON（含嵌套递归），不可信输入容易触发解析异常并导致崩溃；是否有异常处理与可控返回可在代码差异中静态验证。"
+    },
+    {
+      "rubric_id": "MSR-010",
+      "rubric_content": "对外部 Git 仓库的克隆/检出失败必须被显式处理：新增/修改的克隆流程在失败时必须记录可定位的错误并继续处理其他模组（不得因单个仓库失败导致整体扫描中止）。",
+      "type": "Correctness",
+      "necessity": "Implicit",
+      "rationale": "该工具面向大规模模组生态，单点失败导致全局失败属于高风险回归；可通过静态检查异常处理与循环控制流（continue/聚合错误）验证。"
+    },
+    {
+      "rubric_id": "MSR-011",
+      "rubric_content": "任何新增/修改的耗时操作（网络请求、Git 克隆、全仓扫描）必须保持异步链路（`async/await`），不得在 UI/入口线程中新增阻塞调用（如 `.Result`、`.Wait()`）。",
+      "type": "Efficiency & performance",
+      "necessity": "Implicit",
+      "rationale": "仓库强调异步与并行，阻塞会造成吞吐下降与交互卡顿；是否引入阻塞调用可通过静态搜索 `.Result`/`.Wait()` 与调用栈位置验证。"
+    },
+    {
+      "rubric_id": "MSR-012",
+      "rubric_content": "任何新增/修改的可取消长流程必须显式接入 `CancellationToken` 并向下游传播（例如传入 HTTP、并行循环、文件扫描等），不得新增“不可取消”的长时间循环。",
+      "type": "Correctness",
+      "necessity": "Implicit",
+      "rationale": "扫描/克隆可能耗时很长，可取消性直接影响交互体验与资源回收；是否接入并传播 `CancellationToken` 可通过方法签名与调用参数静态验证。"
+    },
+    {
+      "rubric_id": "MSR-013",
+      "rubric_content": "若变更影响 `Config/regex_patterns.json` 或解析配置结构，则必须同步更新/新增对应的单元测试用例覆盖该配置变更（位于 `Testing/` 下）。",
+      "type": "Correctness",
+      "necessity": "Implicit",
+      "rationale": "该仓库依赖配置驱动扫描行为，配置变更是高回归面；是否新增/更新测试文件与断言可通过 diff 静态确认。"
+    },
+    {
+      "rubric_id": "MSR-014",
+      "rubric_content": "新增/修改的公共接口（`public` 类/方法）必须使用仓库既有抽象方式注入（优先通过 `Interfaces/` 与 `ServiceFactory` 等机制），不得在业务逻辑中直接 `new` 具体实现导致难以测试。",
+      "type": "Readability & Maintainability",
+      "necessity": "Implicit",
+      "rationale": "仓库现有结构包含接口与工厂以便测试与替换，实现应保持可维护与可测试；可通过静态检查新增代码是否绕开接口注入直接实例化实现类来判定。"
+    },
+    {
+      "rubric_id": "MSR-015",
+      "rubric_content": "任何新增/修改的缓存/版本判断逻辑必须避免“误用旧结果”：当检测到模组版本变化时，必须触发重新扫描并更新缓存记录，而不是复用旧的 `PatchMap` 结果。",
+      "type": "Correctness",
+      "necessity": "Implicit",
+      "rationale": "仓库强调版本缓存以避免重复处理，但版本变化时复用旧结果会产生错误映射；可通过静态检查版本对比分支下的控制流与缓存写入点验证。"
+    },
+    {
+      "rubric_id": "MSR-016",
+      "rubric_content": "新增/修改的代码不得引入未使用的 `using`、未引用的变量/字段或明显的死代码分支（例如恒真/恒假条件下的无意义块）。",
+      "type": "Coding Style",
+      "necessity": "Implicit",
+      "rationale": "保持代码整洁是隐性质量要求，死代码会增加维护负担并掩盖风险；可通过静态审查或编译器/分析器提示在不运行程序的情况下判定。"
+    }
+  ]
+  

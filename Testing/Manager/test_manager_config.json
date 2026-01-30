@@ -1,0 +1,5 @@
+{
+	"IntegrationTestUrl": "https://raw.githubusercontent.com/monsieurmeh/MatchScannerSiteData/refs/heads/main/site_data.json",
+	"TestPatchMapKeysLocation": "Testing/Manager/test_patch_map_keys.json",
+	"TestPatchMapReposLocation": "Testing/Manager/test_patch_map_repos.json"
+}	

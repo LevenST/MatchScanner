@@ -1,0 +1,12 @@
+{
+  "mods": [
+    {
+      "name": "MatchScannerTestRepo1",
+      "modUrl": "https://github.com/monsieurmeh/MatchScannerTestRepo1",
+      "version": "1.0.0"
+    }
+  ],
+  "nestedLists": [
+    "https://raw.githubusercontent.com/monsieurmeh/MatchScanner/refs/heads/master/Testing/TestConfigs/nested_list.json"
+  ]
+}
